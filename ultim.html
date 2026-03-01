@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Knight Beneath the Last Torch - Ascended</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at top, #151528 0, #050509 55%, #000 100%);
+            color: #eee;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            overflow: hidden;
+        }
+        #gameContainer {
+            position: relative;
+            width: min(96vw, 1400px);
+            aspect-ratio: 16 / 9;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.9);
+            border-radius: 10px;
+            overflow: hidden;
+            background: #000;
+            outline: none;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            background: #050509;
+        }
+        #ui {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            padding: 10px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            z-index: 5;
+        }
+        #topInfo {
+            font-size: 13px;
+            text-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: flex-start;
+        }
+        #topLeft {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            max-width: 65%;
+        }
+        #topRight {
+            text-align: right;
+            font-size: 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        #bottomInfo {
+            align-self: center;
+            text-align: center;
+            font-size: 13px;
+            text-shadow: 0 0 8px rgba(0, 0, 0, 0.9);
+            margin-bottom: 6px;
+            max-width: 92%;
+            line-height: 1.4;
+        }
+        #title {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+        .hint {
+            color: #ccccff;
+        }
+        .status {
+            color: #ffdf9f;
+        }
+        .score {
+            color: #aee7ff;
+        }
+        .gold {
+            color: #ffd700;
+        }
+        .footer {
+            font-size: 11px;
+            color: #aaa;
+        }
+        .health-bar-container {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid #444;
+            width: 150px;
+            height: 12px;
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .health-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #aa0000, #ff4444);
+            transition: width 0.2s;
+        }
+        .mana-bar-container {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid #444;
+            width: 150px;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .mana-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #0044aa, #4488ff);
+            transition: width 0.1s;
+        }
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            pointer-events: auto;
+            text-align: center;
+        }
+        .hidden {
+            display: none !important;
+        }
+        .menu-box {
+            max-width: 600px;
+            background: linear-gradient(180deg, rgba(30, 30, 50, 0.9), rgba(15, 15, 25, 0.95));
+            border: 1px solid rgba(100, 100, 255, 0.2);
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+        }
+        h1.main-title {
+            font-size: 2.5rem;
+            margin: 0 0 20px;
+            background: linear-gradient(180deg, #fff 0%, #ffdf9f 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(255, 223, 159, 0.4);
+        }
+        p {
+            line-height: 1.6;
+            margin: 10px 0;
+            color: #ddd;
+        }
+        .btn {
+            background: linear-gradient(180deg, #4a4a7a, #2a2a4a);
+            border: 2px solid #6a6aaa;
+            color: white;
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            margin: 5px;
+        }
+        .btn:hover:not(:disabled) {
+            background: linear-gradient(180deg, #5a5a8a, #3a3a5a);
+            transform: translateY(-2px);
+        }
+        .btn-primary {
+            background: linear-gradient(180deg, #7a4a4a, #4a2a2a);
+            border-color: #aa6a6a;
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            filter: grayscale(1);
+        }
+        .settings-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin: 20px 0;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+        }
+        select {
+            background: #112;
+            color: white;
+            border: 1px solid #557;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        .store-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+            text-align: left;
+            max-height: 50vh;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+        .store-item {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid #445;
+            padding: 15px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .store-item h4 {
+            margin: 0 0 5px;
+            color: #ffdf9f;
+        }
+        .store-item p {
+            font-size: 0.85rem;
+            color: #aaa;
+            margin: 0 0 10px;
+        }
+        .store-item .buy-btn {
+            margin: 0;
+            padding: 8px;
+            font-size: 0.9rem;
+            align-self: flex-start;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer" tabindex="0">
+        <canvas id="game" width="800" height="450"></canvas>
+        <div id="ui" class="hidden">
+            <div id="topInfo">
+                <div id="topLeft">
+                    <div id="title">Knight Beneath the Last Torch</div>
+                    <div class="hint">Move: WASD | Attack: J | Shift Gravity: G | Restart: R</div>
+                    <div id="status" class="status"></div>
+                </div>
+                <div id="topRight">
+                    <div id="score" class="score"></div>
+                    <div id="gold" class="gold"></div>
+                    <div>Knight HP: <div class="health-bar-container">
+                            <div id="hpFill" class="health-bar-fill"></div>
+                        </div>
+                    </div>
+                    <div>Spirit: <div class="mana-bar-container">
+                            <div id="mpFill" class="mana-bar-fill"></div>
+                        </div>
+                    </div>
+                    <div>Princess HP: <span id="princessHpText"></span></div>
+                </div>
+            </div>
+            <div id="bottomInfo">
+                Find the princess somewhere in the winding maze, gather lost treasure, and lead her back.
+                <div class="footer">Beware: Gravity affects momentum. Toggle G to shift!</div>
+            </div>
+        </div>
+        <div id="screenMainMenu" class="overlay-screen">
+            <div class="menu-box" style="background: transparent; border: none; box-shadow: none;">
+                <h1 class="main-title" style="font-size: 4rem; text-shadow: 0 5px 30px rgba(0,0,0,1);">Knight</h1>
+                <div class="settings-row" style="background: rgba(0,0,0,0.85); box-shadow: 0 5px 10px rgba(0,0,0,0.8);">
+                    <span>Snakes:</span>
+                    <select id="snakeDensitySelect">
+                        <option value="0">None (Peaceful)</option>
+                        <option value="0.5">Few</option>
+                        <option value="1" selected>Normal</option>
+                        <option value="1.5">Many</option>
+                        <option value="3">Swarm!</option>
+                    </select>
+                    <button id="btnToggleStoryMode" class="btn">Story Mode: OFF</button>
+                </div>
+                <div>
+                    <button id="btnOpenStore" class="btn">Visit Merchant</button>
+                    <button id="btnStartCinematic" class="btn btn-primary">Descend</button>
+                </div>
+            </div>
+        </div>
+        <div id="screenStore" class="overlay-screen hidden">
+            <div class="menu-box" style="max-width: 800px; width: 90%;">
+                <h1 class="main-title">Merchant's Camp - Relics</h1>
+                <p style="text-align: center; font-size: 1.2rem;">Treasured Gold: <span id="storeGoldDisplay"
+                        class="gold">0</span>G</p>
+                <div class="store-grid" id="storeGrid"></div>
+                <div style="margin-top: 20px;"><button id="btnCloseStore" class="btn">Back to Camp</button></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        // --- Core Gamestate Architecture ---
+        const PHASE = { SEARCH: 0, ESCORT: 1, WON: 2, DEAD: 3 };
+        const MODE = { MENU_HTML: 0, INTRO_CIN: 1, GAME: 2, OUTRO_CIN: 3 };
+        const WORM_STATE = { IDLE: 0, ALERT: 1, RUSH: 2, RETREAT: 3 };
+        const gameState = {
+            mode: MODE.MENU_HTML,
+            phase: PHASE.SEARCH,
+            gravityMode: 0, // 0=Zero, 1=Down, 2=Up
+            flags: { story: false, firstPerson: false },
+            score: 0,
+            gold: 0,
+            bestScore: Number(localStorage.getItem("kbtlt_bestScore") || 0),
+            totalGold: Number(localStorage.getItem("kbtlt_totalGold") || 0),
+            upgrades: JSON.parse(localStorage.getItem("kbtlt_upgrades") || "{}"),
+            // Camera & Polish
+            cameraX: 0, cameraY: 0,
+            zoomPulse: 0,
+            shakeTime: 0, shakeMag: 0,
+            escortDarkness: 0
+        };
+        const canvas = document.getElementById("game");
+        const ctx = canvas.getContext("2d");
+        const keys = {};
+        // Audio System Fix - Polyphony Cap
+        let audioCtx = null;
+        let masterGain, musicGain, sfxGain;
+        let activeNodes = [];
+        const MAX_POLYPHONY = 10;
+        let musicInterval;
+        function initAudio() {
+            if (audioCtx || !(window.AudioContext || window.webkitAudioContext)) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            masterGain = audioCtx.createGain(); masterGain.gain.value = 0.4; masterGain.connect(audioCtx.destination);
+            musicGain = audioCtx.createGain(); musicGain.gain.value = 0.35; musicGain.connect(masterGain);
+            sfxGain = audioCtx.createGain(); sfxGain.gain.value = 0.7; sfxGain.connect(masterGain);
+            if (musicInterval) clearInterval(musicInterval);
+            const arp = [440, 523, 659, null, 392, 493, 587, null, 349, 440, 523, null, 329, 415, 493, null];
+            const bass = [110, 110, 110, 110, 98, 98, 98, 98, 87, 87, 87, 87, 82, 82, 82, 82];
+            let step = 0;
+            musicInterval = setInterval(() => {
+                if (!audioCtx || gameState.mode !== MODE.GAME) return;
+                const m = arp[step % arp.length];
+                if (m) playNote(m, 0.1, musicGain, "square", 0.4);
+                if (step % 2 === 0) playNote(bass[(step / 2) % bass.length], 0.25, musicGain, "triangle", 0.7);
+                if (step % 4 === 2) playNote(8000, 0.05, musicGain, "square", 0.1);
+                step++;
+            }, 125);
+        }
+        function playNote(freq, dur, gain, type = "square", vol = 0.6) {
+            if (!audioCtx) return;
+            // Cull oldest active sound if at limit
+            if (activeNodes.length >= MAX_POLYPHONY) {
+                const old = activeNodes.shift();
+                try { old.stop(); } catch (e) { }
+            }
+            const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+            osc.type = type; osc.frequency.value = freq; osc.connect(g); g.connect(gain);
+            g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(vol, now + 0.01); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            osc.start(now); osc.stop(now + dur + 0.05);
+            activeNodes.push(osc);
+            osc.onended = () => { activeNodes = activeNodes.filter(n => n !== osc); };
+        }
+        function playWormHit() { playNote(200, 0.08, sfxGain, "sawtooth", 0.6); }
+        function playDamage() { playNote(120, 0.12, sfxGain, "square", 0.7); }
+        function playTreasure() { setTimeout(() => playNote(523, 0.12, sfxGain, "square", 0.7), 0); setTimeout(() => playNote(659, 0.12, sfxGain, "square", 0.7), 90); }
+        function playFanfare() { [659, 784, 987, 1175].forEach((f, i) => setTimeout(() => playNote(f, 0.18, sfxGain, "square", 0.8), i * 160)); }
+        // Core Variables
+        const TILE_SIZE = 16, MAP_W = 200, MAP_H = 100, VIEW_SCALE = 2;
+        const WORLD_WIDTH = MAP_W * TILE_SIZE, WORLD_HEIGHT = MAP_H * TILE_SIZE;
+        const GRAVITY_FORCE = 800;
+        const BASE_FRICTION = 7, AIR_FRICTION = 0.5;
+        let map = [], torches = [], worms = [], particles = [], fireballs = [];
+        let treasureChest = null, knight, princess, dragon;
+        let lastTime = 0, globalTime = 0;
+        let mapCanvas = document.createElement("canvas");
+        let mapCtx = mapCanvas.getContext("2d");
+        // Relics / Mechanics Definitions
+        const storeDef = [
+            { id: "voidDash", name: "Void Step", desc: "Attacking while moving forward consumes Spirit to perform a short phase-dash.", costs: [100], max: 1 },
+            { id: "staff", name: "Wizard's Staff", desc: "Allows casting piercing fireballs that consume Spirit on attack.", costs: [500], max: 1 },
+            { id: "paladin", name: "Paladin's Bastion", desc: "Active shield guards your front, nullifying damage from enemies you face (consumes Spirit).", costs: [300], max: 1 },
+            { id: "gravBoots", name: "Gravity Boots", desc: "Hitting an enemy violently flips local gravity, crushing smaller foes.", costs: [250], max: 1 },
+            { id: "heart", name: "Dragon Heart", desc: "Increase Max HP.", costs: [100, 250, 500], max: 3 },
+            { id: "phoenix", name: "Phoenix Relic", desc: "Cheat death once.", costs: [500], max: 1 }
+        ];
+        function getUpgrade(id) { return gameState.upgrades[id] || 0; }
+        // --- Physics Split logic ---
+        // Uses simple AABB early exit map collision
+        function rectCollidesWithMap(x, y, w, h) {
+            const left = Math.floor((x - w / 2) / TILE_SIZE);
+            const right = Math.floor((x + w / 2) / TILE_SIZE);
+            if (left < 0 || right >= MAP_W) return true;
+            const top = Math.floor((y - h / 2) / TILE_SIZE);
+            const bottom = Math.floor((y + h / 2) / TILE_SIZE);
+            if (top < 0 || bottom >= MAP_H) return true;
+            for (let ty = top; ty <= bottom; ty++) {
+                for (let tx = left; tx <= right; tx++) {
+                    if (map[ty][tx] === 1) return true;
+                }
+            }
+            return false;
+        }
+        // Mode 0: Zero-G / TopDown
+        function applyTopDown(entity, dt, friction) {
+            entity.vx -= entity.vx * friction * dt;
+            entity.vy -= entity.vy * friction * dt;
+            // Apply specific knockback vectors
+            if (entity.kbx) { entity.vx += entity.kbx; entity.vy += entity.kby; entity.kbx = 0; entity.kby = 0; }
+            if (entity.vx !== 0) {
+                const nx = entity.x + entity.vx * dt;
+                if (!rectCollidesWithMap(nx, entity.y, entity.w, entity.h)) entity.x = nx; else { entity.vx = 0; entity.groundHitX = true; }
+            }
+            if (entity.vy !== 0) {
+                const ny = entity.y + entity.vy * dt;
+                if (!rectCollidesWithMap(entity.x, ny, entity.w, entity.h)) entity.y = ny; else { entity.vy = 0; entity.groundHitY = true; }
+            }
+        }
+        // Mode 1, 2: Gravity modes
+        function applyVerticalGravity(entity, dt, friction) {
+            let gy = gameState.gravityMode === 1 ? GRAVITY_FORCE : -GRAVITY_FORCE;
+            entity.vy += gy * dt;
+            // Knockback logic
+            if (entity.kbx) { entity.vx += entity.kbx; entity.vy += entity.kby; entity.kbx = 0; entity.kby = 0; }
+            // Is grounded?
+            const checkY = entity.y + (gameState.gravityMode === 1 ? entity.h / 2 + 2 : -entity.h / 2 - 2);
+            const grounded = rectCollidesWithMap(entity.x, checkY, entity.w, entity.h);
+            entity.isGrounded = grounded;
+            const currentFriction = grounded ? friction : AIR_FRICTION;
+            entity.vx -= entity.vx * currentFriction * dt;
+            // Do not apply artificial vertical friction if we are under gravity (let them fall fast), 
+            // but we can apply air drag.
+            entity.vy -= entity.vy * 0.5 * dt;
+            if (entity.vx !== 0) {
+                const nx = entity.x + entity.vx * dt;
+                if (!rectCollidesWithMap(nx, entity.y, entity.w, entity.h)) entity.x = nx; else entity.vx = 0;
+            }
+            if (entity.vy !== 0) {
+                const ny = entity.y + entity.vy * dt;
+                if (!rectCollidesWithMap(entity.x, ny, entity.w, entity.h)) entity.y = ny;
+                else {
+                    // Stop impact velocity on floor/ceiling
+                    if ((gameState.gravityMode === 1 && entity.vy > 0) || (gameState.gravityMode === 2 && entity.vy < 0)) {
+                        entity.vy = 0;
+                    } else if (!grounded) {
+                        entity.vy = 0; // Hit head
+                    }
+                }
+            }
+        }
+        function applyMovement(entity, dt, friction) {
+            if (gameState.gravityMode === 0) applyTopDown(entity, dt, friction);
+            else applyVerticalGravity(entity, dt, friction);
+        }
+        function createMap() {
+            map = new Array(MAP_H).fill(0).map(() => new Array(MAP_W).fill(1));
+            torches = []; treasureChest = null;
+            let pTx = 3, pTy = Math.floor(MAP_H / 2);
+            let x = pTx, y = pTy, corridorRadius = 3;
+            // Carve disk utility inline
+            const carve = (cx, cy, r) => {
+                for (let yy = cy - r; yy <= cy + r; yy++) {
+                    if (yy <= 1 || yy >= MAP_H - 1) continue;
+                    for (let xx = cx - r; xx <= cx + r; xx++) {
+                        if (xx <= 1 || xx >= MAP_W - 1) continue;
+                        if ((xx - cx) ** 2 + (yy - cy) ** 2 <= r * r) map[yy][xx] = 0;
+                    }
+                }
+            };
+            carve(x, y, corridorRadius); torches.push({ x: (x + 0.5) * TILE_SIZE, y: (y + 0.5) * TILE_SIZE });
+            let steps = 0;
+            while (x < MAP_W - 10 && steps < MAP_W * 4) {
+                carve(x, y, corridorRadius);
+                if (Math.random() < 0.1) torches.push({ x: (x + 0.5) * TILE_SIZE, y: (y + 0.5) * TILE_SIZE });
+                // Branches
+                if (Math.random() < 0.14) {
+                    let bx = x, by = y, len = 14 + Math.random() * 26;
+                    let dir = [{ dx: 1, dy: 0 }, { dx: -1, dy: 0 }, { dx: 0, dy: 1 }, { dx: 0, dy: -1 }].sort(() => Math.random() - 0.5)[0];
+                    for (let i = 0; i < len; i++) { carve(bx, by, corridorRadius - 1); if (Math.random() < 0.06) torches.push({ x: (bx + 0.5) * TILE_SIZE, y: (by + 0.5) * TILE_SIZE }); bx = Math.max(3, Math.min(MAP_W - 4, bx + dir.dx)); by = Math.max(3, Math.min(MAP_H - 4, by + dir.dy)); }
+                    carve(bx, by, corridorRadius + 2);
+                    if (!treasureChest && Math.random() < 0.4) treasureChest = { x: (bx + 0.5) * TILE_SIZE, y: (by + 0.5) * TILE_SIZE, w: 18, h: 14, opened: false, collected: false };
+                }
+                const dir = Math.random() < 0.7 ? { dx: 1, dy: 0 } : (Math.random() < 0.5 ? { dx: 0, dy: -1 } : { dx: 0, dy: 1 });
+                x = Math.max(4, Math.min(MAP_W - 6, x + dir.dx)); y = Math.max(4, Math.min(MAP_H - 6, y + dir.dy));
+                pTx = x; pTy = y; steps++;
+            }
+            carve(pTx, pTy, corridorRadius + 4);
+            return { pTx, pTy, ENTRANCE_X: 3, ENTRANCE_Y: Math.floor(MAP_H / 2) };
+        }
+        function buildMapTexture(entrX, entrY) {
+            mapCanvas.width = WORLD_WIDTH; mapCanvas.height = WORLD_HEIGHT;
+            mapCtx.clearRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+            // Map landmarks based on column percentile
+            for (let y = 0; y < MAP_H; y++) {
+                for (let x = 0; x < MAP_W; x++) {
+                    const px = x * TILE_SIZE, py = y * TILE_SIZE;
+                    const percent = x / MAP_W;
+                    if (map[y][x] === 1) {
+                        const darkBase = 12 + ((x * 17 + y * 71) % 8);
+                        // Shift wall colors as player proceeds East (landmarks logic)
+                        mapCtx.fillStyle = percent > 0.7 ? `rgb(${darkBase + 10}, ${darkBase - 5}, ${darkBase - 5})` : percent > 0.4 ? `rgb(${darkBase - 5}, ${darkBase + 5}, ${darkBase + 10})` : `rgb(${darkBase}, ${darkBase}, ${darkBase + 6})`;
+                        mapCtx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                        if (y < MAP_H - 1 && map[y + 1][x] === 0) { mapCtx.fillStyle = `rgba(40,40,55,0.8)`; mapCtx.fillRect(px, py + TILE_SIZE - 4, TILE_SIZE, 4); }
+                    } else {
+                        const fBase = 22 + ((x * 11 + y * 13) % 10);
+                        mapCtx.fillStyle = `rgb(${fBase + 5}, ${fBase + 2}, ${fBase + 9})`; mapCtx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                        if ((x * 19 + y * 31) % 7 === 0) { mapCtx.fillStyle = `rgba(18,22,18,0.4)`; mapCtx.beginPath(); mapCtx.ellipse(px + 8, py + 8, 4 + (x % 3), 3 + (y % 2), x, 0, Math.PI * 2); mapCtx.fill(); }
+                    }
+                }
+            }
+            // Draw Entrance Glow
+            const ex = entrX * TILE_SIZE, ey = entrY * TILE_SIZE;
+            const gateGrad = mapCtx.createLinearGradient(ex, ey + TILE_SIZE, ex, ey - 10);
+            gateGrad.addColorStop(0, "#f0ead0"); gateGrad.addColorStop(0.5, "#ffffff"); gateGrad.addColorStop(1, "#ffeeaa");
+            mapCtx.fillStyle = gateGrad; mapCtx.fillRect(ex, ey, TILE_SIZE, TILE_SIZE + 2);
+        }
+        function resetGame() {
+            const mapRes = createMap();
+            buildMapTexture(mapRes.ENTRANCE_X, mapRes.ENTRANCE_Y);
+            gameState.phase = PHASE.SEARCH;
+            gameState.hasRevived = false;
+            gameState.gravityMode = 0;
+            gameState.score = 0;
+            gameState.shakeTime = 0; gameState.zoomPulse = 0;
+            const maxHp = 5 + getUpgrade("heart");
+            knight = {
+                x: (mapRes.ENTRANCE_X + 0.5) * TILE_SIZE, y: (mapRes.ENTRANCE_Y + 0.5) * TILE_SIZE, w: 18, h: 22,
+                vx: 0, vy: 0, facingX: 1, facingY: 0, maxHp, hp: maxHp, mana: 100,
+                atkTimer: 0, atkCd: 0, invincTimer: 0
+            };
+            princess = { x: (mapRes.pTx + 0.5) * TILE_SIZE, y: (mapRes.pTy + 0.5) * TILE_SIZE, w: 20, h: 26, vx: 0, vy: 0, hp: 3, maxHp: 3, following: false, panic: 0 };
+            dragon = { x: princess.x + 40, y: princess.y, startX: princess.x + 40, w: 90, h: 70, vx: 0, vy: 0, hp: 30, maxHp: 30, alive: true, flash: 0, phase: 0 };
+            princess.panic = 9999;
+            worms = []; fireballs = []; particles = [];
+            const density = parseFloat(document.getElementById("snakeDensitySelect").value) || 0;
+            if (density > 0) {
+                for (let y = 2; y < MAP_H - 2; y++) for (let x = 4; x < MAP_W - 4; x++) {
+                    if (map[y][x] === 0 && Math.random() < 0.035 * density) {
+                        const px = (x + 0.5) * TILE_SIZE, py = (y + 0.5) * TILE_SIZE;
+                        if (Math.hypot(px - knight.x, py - knight.y) > 80 && Math.hypot(px - princess.x, py - princess.y) > 120) {
+                            const speed = 20 + Math.random() * 20 + (x / MAP_W) * 35;
+                            worms.push({ x: px, y: py, r: 11 + Math.random() * 4, vx: 0, vy: 0, baseSpeed: speed, alive: true, hitFlash: 0, aiState: WORM_STATE.IDLE, stateTimer: 0 });
+                        }
+                    }
+                }
+            }
+            updateHUD(mapRes);
+            knight.entX = mapRes.ENTRANCE_X; knight.entY = mapRes.ENTRANCE_Y;
+        }
+        // --- Interaction & System processing ---
+        function spawnParticles(x, y, count, color, speed) {
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2, spd = Math.random() * 80 * speed;
+                particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 0.2 + Math.random() * 0.3, maxLife: 0.5, color, s: 1 + Math.random() * 3 });
+            }
+        }
+        function handleInputAndKnight(dt) {
+            let ix = (keys["ArrowRight"] || keys["KeyD"] ? 1 : 0) - (keys["ArrowLeft"] || keys["KeyA"] ? 1 : 0);
+            let iy = 0;
+            // Allow Y movement only in Zero-G
+            if (gameState.gravityMode === 0) iy = (keys["ArrowDown"] || keys["KeyS"] ? 1 : 0) - (keys["ArrowUp"] || keys["KeyW"] ? 1 : 0);
+            else if ((keys["ArrowUp"] || keys["KeyW"]) && knight.isGrounded) {
+                // simple Jump logic if gravity is on
+                knight.vy = gameState.gravityMode === 1 ? -320 : 320;
+            }
+            if (ix !== 0 || iy !== 0) {
+                const len = Math.hypot(ix, iy); ix /= len; iy /= len;
+                knight.facingX = ix; knight.facingY = iy;
+                if (knight.mana < 100) knight.mana = Math.min(100, knight.mana + 40 * dt); // Mana regen while moving
+            }
+            const baseAccel = 650 * (knight.atkTimer > 0 ? 0.6 : 1);
+            knight.vx += ix * baseAccel * dt;
+            if (gameState.gravityMode === 0) knight.vy += iy * baseAccel * dt;
+            // Abilities
+            if (keys["KeyJ"] && knight.atkCd <= 0) {
+                if (getUpgrade("staff") > 0 && knight.mana >= 20) {
+                    knight.mana -= 20;
+                    fireballs.push({ x: knight.x + knight.facingX * 10, y: knight.y + knight.facingY * 10, vx: knight.facingX * 400, vy: knight.facingY * 400, life: 1.5 });
+                    knight.atkTimer = 0.1; knight.atkCd = 0.3; playNote(600, 0.1, sfxGain, "sawtooth", 0.5);
+                } else {
+                    knight.atkTimer = 0.18; knight.atkCd = 0.4; playNote(800, 0.05, sfxGain, "square", 0.5);
+                    if (getUpgrade("voidDash") && knight.mana >= 15 && ix !== 0) {
+                        knight.mana -= 15;
+                        knight.vx += ix * 2000; // Dash impulse
+                    }
+                }
+            }
+            if (knight.atkTimer > 0) knight.atkTimer -= dt;
+            if (knight.atkCd > 0) knight.atkCd -= dt;
+            if (knight.invincTimer > 0) knight.invincTimer -= dt;
+            applyMovement(knight, dt, BASE_FRICTION);
+        }
+        function runAI(dt) {
+            // Worms AI State Machine
+            const target = (gameState.phase === PHASE.ESCORT && princess.following) ? princess : knight;
+            for (let w of worms) {
+                if (!w.alive) continue;
+                if (w.hitFlash > 0) w.hitFlash -= dt;
+                w.stateTimer -= dt;
+                const d = Math.hypot(target.x - w.x, target.y - w.y);
+                if (w.aiState === WORM_STATE.IDLE) {
+                    if (d < 180) { w.aiState = WORM_STATE.ALERT; w.stateTimer = 0.5; w.hitFlash = 0.3; }
+                    else if (w.stateTimer <= 0) { w.vx += (Math.random() - 0.5) * 100; w.vy += (Math.random() - 0.5) * 100; w.stateTimer = 1 + Math.random() * 2; }
+                } else if (w.aiState === WORM_STATE.ALERT) {
+                    w.vx *= 0.8; w.vy *= 0.8; // Freeze momentarily
+                    if (w.stateTimer <= 0) { w.aiState = WORM_STATE.RUSH; }
+                } else if (w.aiState === WORM_STATE.RUSH) {
+                    if (d > 250) w.aiState = WORM_STATE.IDLE;
+                    else {
+                        const accel = w.baseSpeed * 6;
+                        w.vx += ((target.x - w.x) / d) * accel * dt;
+                        w.vy += ((target.y - w.y) / d) * accel * dt;
+                    }
+                }
+                applyMovement(w, dt, BASE_FRICTION - 2);
+            }
+            // Dragon AI
+            if (dragon.alive) {
+                if (dragon.flash > 0) dragon.flash -= dt;
+                const distToNight = Math.hypot(knight.x - dragon.x, knight.y - dragon.y);
+                if (distToNight < 250) {
+                    dragon.phase += dt;
+                    if (Math.sin(dragon.phase * 3) > 0.8) {
+                        dragon.vx += ((knight.x - dragon.x) / distToNight) * 800 * dt;
+                        dragon.vy += ((knight.y - dragon.y) / distToNight) * 800 * dt;
+                    }
+                } else dragon.vx += (dragon.startX - dragon.x) * 2 * dt;
+                applyMovement(dragon, dt, BASE_FRICTION - 3);
+            }
+            // Princess AI
+            if (princess.panic > 0) princess.panic -= dt;
+            if (princess.following) {
+                const tg = { x: knight.x - knight.facingX * 12, y: knight.y - knight.facingY * 12 };
+                const pd = Math.hypot(tg.x - princess.x, tg.y - princess.y);
+                if (pd > 34) {
+                    let acc = princess.panic > 0 ? 300 : 500;
+                    if (princess.panic > 0) { princess.vx += (Math.random() - 0.5) * 800 * dt; princess.vy += (Math.random() - 0.5) * 800 * dt; }
+                    princess.vx += ((tg.x - princess.x) / pd) * acc * dt;
+                    princess.vy += ((tg.y - princess.y) / pd) * acc * dt;
+                }
+                applyMovement(princess, dt, BASE_FRICTION);
+            }
+        }
+        // --- Collisions & Combat Interactions ---
+        function checkCollisions(dt) {
+            // Player Attack Box
+            let aBox = null;
+            if (knight.atkTimer > 0) {
+                const aL = 30, aW = 14;
+                if (Math.abs(knight.facingX) >= Math.abs(knight.facingY)) Object.assign(knight, { aBox: { x: knight.x + knight.facingX * (knight.w / 2 + aL / 2) - aL / 2, y: knight.y - aW / 2, w: aL, h: aW } });
+                else Object.assign(knight, { aBox: { x: knight.x - aW / 2, y: knight.y + knight.facingY * (knight.h / 2 + aL / 2) - aL / 2, w: aW, h: aL } });
+                aBox = knight.aBox;
+            }
+            // Relic/Shield check
+            let isShielding = false;
+            if (getUpgrade("paladin") && knight.mana >= 2) { isShielding = true; knight.mana -= 5 * dt; }
+            const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+            const kRect = { x: knight.x - knight.w / 2, y: knight.y - knight.h / 2, w: knight.w, h: knight.h };
+            const pRect = { x: princess.x - princess.w / 2, y: princess.y - princess.h / 2, w: princess.w, h: princess.h };
+            for (let w of worms) {
+                if (!w.alive) continue;
+                const wRect = { x: w.x - w.r, y: w.y - w.r, w: w.r * 2, h: w.r * 2 };
+                // Sword Hit
+                if (aBox && overlap(aBox, wRect) && w.hitFlash <= 0 && w.alive) {
+                    w.alive = false; w.hitFlash = 0.15; gameState.score += 10; gameState.gold += 1;
+                    spawnParticles(w.x, w.y, 10, "#902030", 1); playWormHit();
+                    gameState.shakeTime = 0.15; gameState.shakeMag = 4; gameState.zoomPulse = 0.15; // Zoom pop
+                    // Gravity boots relic effect!
+                    if (getUpgrade("gravBoots")) { gameState.gravityMode = gameState.gravityMode === 0 ? 1 : (gameState.gravityMode === 1 ? 2 : 1); }
+                }
+                // Hit Knight
+                if (overlap(kRect, wRect) && knight.invincTimer <= 0 && !gameState.flags.story) {
+                    let frontAttack = ((w.x - knight.x) * knight.facingX + (w.y - knight.y) * knight.facingY) > 0;
+                    if (isShielding && frontAttack) {
+                        spawnParticles(knight.x + knight.facingX * 12, knight.y + knight.facingY * 12, 5, "#aee7ff", 1); w.kbx = knight.facingX * 150; w.kby = knight.facingY * 150;
+                    } else {
+                        knight.hp -= 1; knight.invincTimer = 1.0; gameState.shakeTime = 0.2; gameState.shakeMag = 6; playDamage();
+                        spawnParticles(knight.x, knight.y, 8, "#ff0000", 2);
+                        knight.kbx = (knight.x - w.x) * 4; knight.kby = (knight.y - w.y) * 4; // Player knockback
+                        handleDeath();
+                    }
+                }
+            }
+            // Dragon Logic Hit
+            if (dragon.alive) {
+                const dRect = { x: dragon.x - dragon.w / 2, y: dragon.y - dragon.h / 2, w: dragon.w, h: dragon.h };
+                if (aBox && overlap(aBox, dRect) && knight.atkTimer > 0.1) {
+                    dragon.hp -= 1; dragon.flash = 0.15; gameState.shakeTime = 0.1; playWormHit(); gameState.zoomPulse = 0.05;
+                    if (dragon.hp <= 0) slayDragon();
+                }
+                if (overlap(kRect, dRect) && knight.invincTimer <= 0 && !gameState.flags.story) {
+                    knight.hp -= 2; knight.invincTimer = 1.3; gameState.shakeTime = 0.3; gameState.shakeMag = 10; playDamage();
+                    knight.kbx = (knight.x - dragon.x) * 10; handleDeath();
+                }
+            }
+            // Fireballs processing
+            for (let i = fireballs.length - 1; i >= 0; i--) {
+                const f = fireballs[i]; f.x += f.vx * dt; f.y += f.vy * dt; f.life -= dt;
+                spawnParticles(f.x, f.y, 1, "#ffcc00", 0.5);
+                const fRect = { x: f.x - 4, y: f.y - 4, w: 8, h: 8 };
+                let hit = false; if (rectCollidesWithMap(f.x, f.y, 8, 8)) hit = true;
+                for (let w of worms) if (w.alive && overlap(fRect, { x: w.x - w.r, y: w.y - w.r, w: w.r * 2, h: w.r * 2 })) { w.alive = false; hit = true; spawnParticles(w.x, w.y, 10, "#902030", 1); playWormHit(); }
+                if (dragon.alive && overlap(fRect, { x: dragon.x - dragon.w / 2, y: dragon.y - dragon.h / 2, w: dragon.w, h: dragon.h })) { dragon.hp -= 2; dragon.flash = 0.15; hit = true; if (dragon.hp <= 0) slayDragon(); }
+                if (hit || f.life <= 0) fireballs.splice(i, 1);
+            }
+            // Princess rescue & damage
+            if (gameState.phase === PHASE.SEARCH && overlap(kRect, pRect)) {
+                gameState.phase = PHASE.ESCORT; princess.following = true; gameState.escortDarkness = 0; document.getElementById("status").textContent = "Lead her back softly...";
+            }
+            if (gameState.phase === PHASE.ESCORT) {
+                const ex = (knight.entX + 0.5) * TILE_SIZE, ey = (knight.entY + 0.5) * TILE_SIZE;
+                if (Math.hypot(knight.x - ex, knight.y - ey) < 28 && Math.hypot(princess.x - ex, princess.y - ey) < 34) {
+                    gameState.phase = PHASE.WON; gameState.score += 100; gameState.gold += 10;
+                    if (gameState.score > gameState.bestScore) { gameState.bestScore = gameState.score; localStorage.setItem("kbtlt_bestScore", gameState.score); }
+                    localStorage.setItem("kbtlt_totalGold", gameState.totalGold + gameState.gold);
+                    playFanfare(); gameState.mode = MODE.OUTRO_CIN;
+                }
+            }
+        }
+        function slayDragon() {
+            dragon.alive = false; princess.panic = 0; gameState.score += 500; gameState.gold += 100;
+            spawnParticles(dragon.x, dragon.y, 100, "#ff0000", 4); playFanfare(); worms = [];
+            document.getElementById("status").textContent = "The beast burns. Return in silence.";
+        }
+        function handleDeath() {
+            if (knight.hp <= 0) {
+                if (getUpgrade("phoenix") && !gameState.hasRevived) {
+                    gameState.hasRevived = true; knight.hp = knight.maxHp; spawnParticles(knight.x, knight.y, 40, "#ffaa00", 3);
+                } else {
+                    gameState.phase = PHASE.DEAD; document.getElementById("status").textContent = "Fallen into darkness. Press R to respawn.";
+                    gameState.totalGold += gameState.gold; // Fix persistence logic
+                    gameState.gold = 0;
+                    localStorage.setItem("kbtlt_totalGold", gameState.totalGold);
+                }
+            }
+        }
+        function drawGame(dt) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.save();
+            // Dynamic Camera View Scale + Zoom Pulse on hit
+            if (gameState.zoomPulse > 0) gameState.zoomPulse -= dt * 2;
+            const currentZoom = Math.max(0, gameState.zoomPulse) + (gameState.flags.firstPerson ? VIEW_SCALE * 2.2 : VIEW_SCALE);
+            ctx.scale(currentZoom, currentZoom);
+            // Screen Shake
+            let sx = 0, sy = 0;
+            if (gameState.shakeTime > 0) {
+                const t = gameState.shakeTime / 0.25;
+                sx = (Math.random() - 0.5) * gameState.shakeMag * t; sy = (Math.random() - 0.5) * gameState.shakeMag * t;
+            }
+            const vw = canvas.width / currentZoom, vh = canvas.height / currentZoom;
+            if (gameState.flags.firstPerson) {
+                gameState.cameraX = knight.x + knight.facingX * 10 - vw / 2; gameState.cameraY = knight.y + Math.max(0, knight.facingY * 10) - vh / 2;
+            } else {
+                // Smooth camera follow
+                const tx = knight.x + knight.facingX * 40 - vw / 2; const ty = knight.y + knight.facingY * 40 - vh / 2;
+                gameState.cameraX += (tx - gameState.cameraX) * 5 * dt; gameState.cameraY += (ty - gameState.cameraY) * 5 * dt;
+            }
+            // Clamp Camera to prevent seeing void
+            gameState.cameraX = Math.max(0, Math.min(MAP_W * TILE_SIZE - vw, gameState.cameraX));
+            gameState.cameraY = Math.max(0, Math.min(MAP_H * TILE_SIZE - vh, gameState.cameraY));
+            ctx.translate(-gameState.cameraX + sx, -gameState.cameraY + sy);
+            // Draw Pre-rendered Environment Map
+            ctx.drawImage(mapCanvas, 0, 0);
+            // Worms - improved graphics
+            for (let w of worms) {
+                if (!w.alive) continue;
+                ctx.save(); ctx.translate(w.x, w.y);
+                const isAlert = w.aiState === WORM_STATE.ALERT;
+                const wriggle = isAlert ? 0 : Math.sin(globalTime * 3 + w.x * 0.1) * 0.4;
+                for (let i = 4; i >= 0; i--) {
+                    const os = i * w.r * 0.8, r = w.r * (0.9 - i * 0.08), sh = 70 + i * 10, wb = Math.sin(globalTime * 4 + i) * 1.2;
+                    ctx.fillStyle = `rgb(${sh + (isAlert ? 20 : 0)},${110 + i * 10},${sh + 5})`;
+                    ctx.beginPath(); ctx.ellipse(-os, wb, r * (1 + wriggle * 0.3), r, wriggle * 0.5, 0, Math.PI * 2); ctx.fill();
+                    // Texture stripe
+                    if (i % 2 === 0) { ctx.fillStyle = `rgba(0,0,0, 0.2)`; ctx.beginPath(); ctx.ellipse(-os, wb, r * 0.3, r * 0.8, wriggle * 0.5, 0, Math.PI * 2); ctx.fill(); }
+                }
+                ctx.translate(w.r * 0.3, -w.r * 0.1); const hR = w.r * 0.9;
+                ctx.fillStyle = "#314C24"; ctx.beginPath(); ctx.ellipse(0, 0, hR * 1.1, hR, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = "#220000"; ctx.beginPath(); ctx.ellipse(0, hR * 0.05, hR * 0.5, hR * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+                // Tongue flick
+                if (Math.sin(globalTime * 8) > 0.5) { ctx.fillStyle = "#a00"; ctx.beginPath(); ctx.moveTo(hR, 0); ctx.lineTo(hR * 1.6, -2); ctx.lineTo(hR * 1.6, 2); ctx.fill(); ctx.fillRect(hR * 1.6, -4, 2, 8); }
+                // Alert icon !
+                if (isAlert && Math.sin(globalTime * 15) > 0) { ctx.fillStyle = "#ff0000"; ctx.fillRect(0, -hR * 2, 2, 4); ctx.fillRect(0, -hR * 2 + 6, 2, 2); }
+                if (w.hitFlash > 0) { ctx.globalAlpha = Math.min(1, w.hitFlash * 5); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(0, 0, hR * 1.2, hR * 1.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
+                ctx.restore();
+            }
+            // Player Graphics
+            ctx.save(); ctx.translate(knight.x, knight.y);
+            // Shadow
+            ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.beginPath(); ctx.ellipse(0, knight.h / 2 + 2, knight.w * 0.6, 4, 0, 0, Math.PI * 2); ctx.fill();
+            // Plume
+            ctx.fillStyle = "#b11"; ctx.fillRect(-2, -knight.h / 2 - 6, 4, 4); ctx.fillRect((knight.facingX || 1) * (-1), -knight.h / 2 - 8, 6, 2);
+            // Cape
+            ctx.fillStyle = "#800"; ctx.fillRect(-knight.w / 2 - 2, -knight.h / 2 + 6, 4, 12); ctx.fillStyle = "#c11"; ctx.fillRect(-knight.w / 2 - 1, -knight.h / 2 + 7, 4, 12);
+            // Body / Armor
+            ctx.fillStyle = knight.invincTimer > 0 ? "#fff" : "#9ab"; ctx.fillRect(-knight.w / 2 + 1, -knight.h / 2 + 10, knight.w - 2, knight.h - 10);
+            ctx.fillStyle = "#567"; ctx.fillRect(-knight.w / 2 + 2, -knight.h / 2 + 12, knight.w - 4, 2); ctx.fillRect(-knight.w / 2 + 2, -knight.h / 2 + 16, knight.w - 4, 2);
+            // Helmet (T-Visor)
+            ctx.fillStyle = knight.invincTimer > 0 ? "#fff" : "#cde"; ctx.beginPath(); ctx.arc(0, -knight.h / 2 + 4, 8, Math.PI, 0); ctx.fill();
+            ctx.fillRect(-8, -knight.h / 2 + 4, 16, 6);
+            ctx.fillStyle = "#112"; ctx.fillRect(-6, -knight.h / 2 + 3, 12, 2); ctx.fillRect(-2, -knight.h / 2 + 3, 4, 7);
+            // Defined Sword Graphics
+            let dx = knight.facingX || 1, dy = knight.facingY;
+            let slashAng = Math.atan2(dy, dx);
+            if (knight.atkTimer > 0) slashAng += (dx >= 0 ? 1 : -1) * (1 - knight.atkTimer / 0.18) * Math.PI * 0.8;
+            ctx.save();
+            ctx.translate(dx * 8, dy * 8 + 2); ctx.rotate(slashAng);
+            // Hilt & Crossguard
+            ctx.fillStyle = "#d4af37"; ctx.fillRect(-2, -4, 4, 8); ctx.fillRect(-4, -1, 8, 2);
+            // Blade (Thickened for visibility)
+            ctx.fillStyle = "#e0f0ff"; ctx.beginPath(); ctx.moveTo(0, -2); ctx.lineTo(24, 0); ctx.lineTo(0, 2); ctx.fill();
+            ctx.restore();
+            // Shield Arc graphic or default Shield
+            if (getUpgrade("paladin")) {
+                ctx.strokeStyle = knight.mana >= 5 ? "rgba(100, 200, 255, 0.7)" : "rgba(100,200,255,0.2)";
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(dx * 4, dy * 4, 14, slashAng - Math.PI / 3, slashAng + Math.PI / 3);
+                ctx.stroke();
+            } else {
+                ctx.save();
+                ctx.translate(dx * (-6), dy * (-2) + 4);
+                // Silver shield w/ cross
+                ctx.fillStyle = "#ccc"; ctx.fillRect(-4, -6, 8, 12); ctx.beginPath(); ctx.moveTo(-4, 6); ctx.lineTo(0, 10); ctx.lineTo(4, 6); ctx.fill();
+                ctx.fillStyle = "#789"; ctx.fillRect(-2, -4, 4, 8); ctx.beginPath(); ctx.moveTo(-2, 4); ctx.lineTo(0, 7); ctx.lineTo(2, 4); ctx.fill();
+                ctx.fillStyle = "#911"; ctx.fillRect(-1, -3, 2, 6); ctx.fillRect(-3, -1, 6, 2);
+                ctx.restore();
+            }
+            ctx.restore();
+            // Dragon Graphics
+            if (dragon.alive) {
+                ctx.save(); ctx.translate(dragon.x, dragon.y);
+                const wag = Math.sin(dragon.phase * 4) * 6;
+                ctx.fillStyle = dragon.flash > 0 ? "#fff" : "#a11";
+                // Tail
+                for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(-dragon.w / 2 - i * 8, wag * (4 - i) * 0.1, 12 - i * 2, 10 - i * 2, 0, 0, 2 * Math.PI); ctx.fill(); }
+                // Legs
+                ctx.fillStyle = "#611"; ctx.fillRect(-15, 10, 8, 20); ctx.fillRect(15, 10, 8, 20);
+                // Body
+                ctx.fillStyle = dragon.flash > 0 ? "#fff" : "#c22"; ctx.beginPath(); ctx.ellipse(0, 0, dragon.w / 2, dragon.h / 2, 0, 0, 2 * Math.PI); ctx.fill();
+                // Spikes
+                ctx.fillStyle = "#da3"; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * 12, -dragon.h / 2 + 4); ctx.lineTo(i * 12 - 4, -dragon.h / 2 - 10); ctx.lineTo(i * 12 + 8, -dragon.h / 2); ctx.fill(); }
+                // Head
+                ctx.fillStyle = dragon.flash > 0 ? "#fff" : "#a11"; ctx.fillRect(dragon.w / 2 - 10, -dragon.h / 2 - 10, 26, 22);
+                ctx.fillStyle = "#da3"; ctx.fillRect(dragon.w / 2 - 12, -dragon.h / 2 - 14, 4, 10); ctx.fillRect(dragon.w / 2 - 2, -dragon.h / 2 - 16, 4, 10);
+                // Glowing eyes & Nose
+                ctx.fillStyle = "#ff0"; ctx.fillRect(dragon.w / 2 + 2, -dragon.h / 2 - 4, 4, 4); ctx.fillStyle = "#000"; ctx.fillRect(dragon.w / 2 + 12, -dragon.h / 2 - 2, 2, 2);
+                // Wings
+                const flap = Math.sin(dragon.phase * 8) * 20; ctx.fillStyle = "rgba(130,20,20,0.8)"; ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(-20, -50 + flap); ctx.lineTo(30, -50 + flap / 2); ctx.fill();
+                // HP Bar
+                ctx.fillStyle = "#000"; ctx.fillRect(-20, dragon.h / 2 + 10, 40, 4); ctx.fillStyle = "#f00"; ctx.fillRect(-20, dragon.h / 2 + 10, 40 * (dragon.hp / dragon.maxHp), 4);
+                ctx.restore();
+            }
+            // Princess Graphics (Peach Style)
+            if (princess.hp > 0) {
+                ctx.save(); ctx.translate(princess.x, princess.y);
+                // Shadow
+                ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.beginPath(); ctx.ellipse(0, princess.h / 2 + 2, princess.w * 0.6, 4, 0, 0, Math.PI * 2); ctx.fill();
+                // Pink Dress Base
+                ctx.fillStyle = "#f6a"; ctx.beginPath(); ctx.moveTo(0, -princess.h / 2 + 10); ctx.lineTo(-princess.w / 2 - 4, princess.h / 2); ctx.lineTo(princess.w / 2 + 4, princess.h / 2); ctx.fill();
+                ctx.fillStyle = "#f8c"; ctx.fillRect(-princess.w / 2 + 2, -princess.h / 2 + 4, princess.w - 4, 10);
+                // White collar accent
+                ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(-6, -princess.h / 2 + 6); ctx.lineTo(0, -princess.h / 2 + 10); ctx.lineTo(6, -princess.h / 2 + 6); ctx.fill();
+                // Blonde Hair
+                ctx.fillStyle = "#fd0"; ctx.fillRect(-princess.w / 2, -princess.h / 2, princess.w, 14); ctx.beginPath(); ctx.arc(0, -princess.h / 2 + 2, 8, Math.PI, 0); ctx.fill();
+                // Face
+                ctx.fillStyle = "#fcb"; ctx.fillRect(-4, -princess.h / 2, 8, 8);
+                // Crown
+                ctx.fillStyle = "#fa0"; ctx.beginPath(); ctx.moveTo(-6, -princess.h / 2 - 2); ctx.lineTo(-8, -princess.h / 2 - 8); ctx.lineTo(-2, -princess.h / 2 - 4); ctx.lineTo(0, -princess.h / 2 - 8); ctx.lineTo(2, -princess.h / 2 - 4); ctx.lineTo(8, -princess.h / 2 - 8); ctx.lineTo(6, -princess.h / 2 - 2); ctx.fill();
+                ctx.fillStyle = "#f00"; ctx.fillRect(0, -princess.h / 2 - 5, 2, 2); // Gem
+                ctx.fillStyle = "#0df"; ctx.fillRect(-7, -princess.h / 2 - 5, 2, 2); ctx.fillRect(5, -princess.h / 2 - 5, 2, 2); // Gems
+                // Eyes
+                ctx.fillStyle = "#000"; ctx.fillRect(-3, -princess.h / 2 + 2, 2, 3); ctx.fillRect(2, -princess.h / 2 + 2, 2, 3);
+                // Princess HP Bar
+                ctx.fillStyle = "#000"; ctx.fillRect(-10, -princess.h / 2 - 14, 20, 3); ctx.fillStyle = "#f00"; ctx.fillRect(-10, -princess.h / 2 - 14, 20 * (princess.hp / princess.maxHp), 3);
+                ctx.restore();
+            }
+            // Compass overlay pointing to Princess
+            if (gameState.phase === PHASE.SEARCH && princess.hp > 0) {
+                const angleToPrincess = Math.atan2(princess.y - knight.y, princess.x - knight.x);
+                ctx.save();
+                ctx.translate(knight.x + Math.cos(angleToPrincess) * 45, knight.y + Math.sin(angleToPrincess) * 45);
+                ctx.rotate(angleToPrincess);
+                const arrowBounce = Math.sin(globalTime * 8) * 4;
+                ctx.translate(arrowBounce, 0);
+                ctx.fillStyle = "rgba(255, 215, 0, 0.9)";
+                ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-6, -5); ctx.lineTo(-4, 0); ctx.lineTo(-6, 5); ctx.fill();
+                ctx.strokeStyle = "rgba(255, 255, 100, 0.5)"; ctx.lineWidth = 1; ctx.stroke();
+                ctx.restore();
+            }
+            // Fireballs & Particles
+            for (let p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.life > 0) { ctx.fillStyle = p.color; ctx.globalAlpha = p.life / p.maxLife; ctx.fillRect(p.x, p.y, p.s, p.s); ctx.globalAlpha = 1; } }
+            ctx.restore();
+            updateHUD();
+        }
+        function updateHUD() {
+            document.getElementById("score").textContent = `Score: ${gameState.score} (Best: ${gameState.bestScore})`;
+            document.getElementById("gold").textContent = `Gold: ${gameState.totalGold + gameState.gold}`;
+            document.getElementById("hpFill").style.width = `${Math.max(0, knight.hp / knight.maxHp) * 100}%`;
+            document.getElementById("mpFill").style.width = `${Math.max(0, knight.mana / 100) * 100}%`;
+            if (princess) document.getElementById("princessHpText").textContent = princess.hp > 0 ? "♥".repeat(princess.hp) : "Dead";
+        }
+        // --- Store / Menu Wiring ---
+        function showScreen(id) {
+            document.querySelectorAll(".overlay-screen").forEach(e => e.classList.add("hidden"));
+            if (id) document.getElementById(id).classList.remove("hidden");
+        }
+        function renderStore() {
+            const grid = document.getElementById("storeGrid"); grid.innerHTML = "";
+            document.getElementById("storeGoldDisplay").textContent = gameState.totalGold;
+            storeDef.forEach(item => {
+                const lvl = gameState.upgrades[item.id] || 0, isMax = lvl >= item.max, cost = item.costs[lvl], canBuy = !isMax && gameState.totalGold >= cost;
+                grid.innerHTML += `<div class="store-item"><div><h4>${item.name} (${lvl}/${item.max})</h4><p>${item.desc}</p></div>
+                <button class="btn buy-btn" ${canBuy ? `onclick="buyUpgrade('${item.id}')"` : "disabled"}>${isMax ? "Maxed" : cost + " G"}</button></div>`;
+            });
+        }
+        window.buyUpgrade = (id) => {
+            const item = storeDef.find(i => i.id === id), lvl = gameState.upgrades[item.id] || 0;
+            if (lvl >= item.max || gameState.totalGold < item.costs[lvl]) return;
+            gameState.totalGold -= item.costs[lvl]; gameState.upgrades[item.id] = lvl + 1;
+            localStorage.setItem("kbtlt_totalGold", gameState.totalGold); localStorage.setItem("kbtlt_upgrades", JSON.stringify(gameState.upgrades));
+            renderStore();
+        };
+        // Inputs
+        window.addEventListener("keydown", (e) => {
+            const handled = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "KeyA", "KeyD", "KeyW", "KeyS", "KeyJ", "KeyR", "KeyG", "KeyF", "Enter", "Space"];
+            if (handled.includes(e.code)) e.preventDefault();
+            keys[e.code] = true;
+            if (e.code === "KeyG" && gameState.mode === MODE.GAME && gameState.phase !== PHASE.DEAD) { gameState.gravityMode = (gameState.gravityMode + 1) % 3; const m = ["Zero-G", "Sinking", "Lift"]; document.getElementById("status").textContent = `Gravity: ${m[gameState.gravityMode]}`; gameState.shakeTime = 0.2; gameState.shakeMag = 4; }
+            if (e.code === "KeyF") gameState.flags.firstPerson = !gameState.flags.firstPerson;
+            if (e.code === "KeyR" && (gameState.phase === PHASE.DEAD || gameState.mode === MODE.OUTRO_CIN)) { showScreen("screenMainMenu"); gameState.mode = MODE.MENU_HTML; document.getElementById("ui").classList.add("hidden"); }
+        });
+        window.addEventListener("keyup", (e) => keys[e.code] = false);
+        // Buttons
+        document.getElementById("btnOpenStore").onclick = () => { showScreen("screenStore"); renderStore(); };
+        document.getElementById("btnCloseStore").onclick = () => showScreen("screenMainMenu");
+        document.getElementById("btnStartCinematic").onclick = () => {
+            showScreen(null); gameState.mode = MODE.GAME; document.getElementById("ui").classList.remove("hidden"); initAudio(); resetGame();
+        };
+        document.getElementById("btnToggleStoryMode").onclick = (e) => {
+            gameState.flags.story = !gameState.flags.story; e.target.textContent = `Story Mode: ${gameState.flags.story ? "ON" : "OFF"}`; e.target.style.borderColor = gameState.flags.story ? "#ff9f9f" : "";
+        };
+        // Main Loop
+        function loop(timestamp) {
+            if (!lastTime) lastTime = timestamp; let dt = Math.min((timestamp - lastTime) / 1000, 0.05); lastTime = timestamp; globalTime += dt;
+            if (gameState.mode === MODE.GAME && gameState.phase !== PHASE.DEAD && gameState.phase !== PHASE.WON) {
+                if (gameState.shakeTime > 0) gameState.shakeTime -= dt;
+                handleInputAndKnight(dt);
+                runAI(dt);
+                checkCollisions(dt);
+                drawGame(dt);
+            }
+            requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+    </script>
+</body>
+</html>
